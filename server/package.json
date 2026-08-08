@@ -1,0 +1,21 @@
+{
+  "name": "vvlivetranslate-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend orchestrator for VVLiveTranslate: one Gemini Live Translate session per target language, fanned out to many receivers over WebSocket.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^2.13.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

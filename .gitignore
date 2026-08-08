@@ -1,0 +1,17 @@
+node_modules/
+server/node_modules/
+admin-app/node_modules/
+receiver-app/node_modules/
+
+dist/
+admin-app/dist/
+receiver-app/dist/
+
+server/.env
+
+.DS_Store
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
