@@ -2,6 +2,14 @@ node_modules/
 server/node_modules/
 admin-app/node_modules/
 receiver-app/node_modules/
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
 dist/
 admin-app/dist/

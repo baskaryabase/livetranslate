@@ -40,7 +40,7 @@ const LANGUAGE_LABELS = {
 };
 
 function parseTargetLanguages() {
-  const raw = process.env.TARGET_LANGUAGES || "es,fr,hi,zh-Hans,ar,pt-BR";
+  const raw = process.env.TARGET_LANGUAGES || "ta,te,kn,hi,en";
   const codes = raw
     .split(",")
     .map((s) => s.trim())

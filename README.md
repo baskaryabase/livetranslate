@@ -16,7 +16,7 @@ cp .env.example .env
 # edit .env: set GEMINI_API_KEY, ADMIN_TOKEN, and TARGET_LANGUAGES
 ```
 
-`TARGET_LANGUAGES` is a comma-separated list of BCP-47 codes (e.g. `es,fr,hi,zh-Hans,ar,pt-BR`). Each one opens its own Gemini session — see the architecture doc for why this matters for cost and scale. Check the "Supported languages" table at https://ai.google.dev/gemini-api/docs/live-api/live-translate before adding a code.
+`TARGET_LANGUAGES` is a comma-separated list of BCP-47 codes (e.g. `ta,te,kn,hi,en`). Each one opens its own Gemini session — see the architecture doc for why this matters for cost and scale. Check the "Supported languages" table at https://ai.google.dev/gemini-api/docs/live-api/live-translate before adding a code.
 
 ## 2. Run the backend
 
@@ -42,7 +42,7 @@ npm run dev
 
 Open it, enter the same `ADMIN_TOKEN` you put in `server/.env`, click **Start Broadcasting**, allow mic access. The language list at the bottom turns green as each Gemini session connects.
 
-If the backend isn't on `localhost:8080`, set `VITE_WS_BASE` and `VITE_API_BASE` env vars before running (e.g. in a `.env` file in `admin-app/`).
+If the backend is on a different host than the page you're serving, set `VITE_WS_BASE` and `VITE_API_BASE` before running. For production custom domains, the app now defaults to the current host unless you override it.
 
 ## 4. Run the receiver app
 
@@ -52,14 +52,15 @@ npm install
 npm run dev
 ```
 
-Attendees open this URL (QR code on a screen/table tent works well), tap their language, and get live translated audio with captions underneath. Same `VITE_WS_BASE` / `VITE_API_BASE` override applies here.
+Attendees open this URL (QR code on a screen/table tent works well), tap their language, and get live translated audio with captions underneath. The same `VITE_WS_BASE` / `VITE_API_BASE` override applies here when the backend is hosted on a different origin.
 
 ## 5. Before the real event
 
 This is a working MVP, not yet load-tested at 400–500 concurrent listeners. Per the architecture plan, before the event:
 
-- Deploy `server/` somewhere with enough headroom for ~500 concurrent WebSocket connections (Cloud Run works; scale instances and check they can hold that many open sockets).
-- Build and host `admin-app/` and `receiver-app/` (`npm run build` in each, serve the `dist/` folder — Firebase Hosting or Cloud Run static serving both work).
+- Deploy `server/` to Cloud Run with `min instances = 1` and `max instances = 1` for the current stateful design, then revisit horizontal scaling after shared state is added.
+- Build and host `admin-app/` and `receiver-app/` in GCS buckets behind the shared HTTPS load balancer and Cloud CDN.
+- Use the local deployment scripts in `terraform/scripts/` to publish the frontends to Cloud Storage and roll out new backend revisions to Cloud Run.
 - Load-test the receiver WebSocket fan-out with a script simulating hundreds of connections.
 - Rehearse end-to-end with the real mic/PA setup and real venue WiFi — this is the highest-risk part, not the Gemini integration.
 - Keep the caption panel on by default; it's the fallback if audio streaming has trouble for anyone.
@@ -68,5 +69,11 @@ This is a working MVP, not yet load-tested at 400–500 concurrent listeners. Pe
 
 - Mic downsampling to 16kHz uses simple decimation (no anti-aliasing filter) — fine for speech, could be improved.
 - No auth on the receiver side (anyone with the URL can listen) — add if the event needs it.
-- No horizontal scaling/pub-sub across multiple backend instances yet — single-instance fan-out, add Redis pub/sub if you outgrow one instance.
+- No horizontal scaling/pub-sub across multiple backend instances yet — keep Cloud Run single-instance for now, then add Redis or Pub/Sub style coordination before scaling out.
 - `@google/genai` and other npm packages could not be installed/build-verified in this sandbox (no registry access here) — run `npm install` locally to confirm before the event.
+
+## Deployment shortcuts
+
+- Frontends to GCS buckets: `terraform/scripts/deploy_frontends.sh`
+- Backend image build + Cloud Run deploy: `terraform/scripts/deploy_backend.sh asia-south1 your-gcp-project-id`
+- Full local release: `terraform/scripts/release_all.sh asia-south1 your-gcp-project-id`

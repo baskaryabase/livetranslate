@@ -4,8 +4,12 @@ const browserHostname = typeof window !== "undefined" ? window.location.hostname
 const browserProtocol = typeof window !== "undefined" ? window.location.protocol : "http:";
 const defaultHttpProtocol = browserProtocol === "https:" ? "https:" : "http:";
 const defaultWsProtocol = browserProtocol === "https:" ? "wss:" : "ws:";
-const WS_BASE = import.meta.env.VITE_WS_BASE || `${defaultWsProtocol}//${browserHostname}:8080`;
-const API_BASE = import.meta.env.VITE_API_BASE || `${defaultHttpProtocol}//${browserHostname}:8080`;
+const defaultApiHost = import.meta.env.VITE_API_HOST || browserHostname;
+const defaultApiPort = import.meta.env.VITE_API_PORT || "";
+const defaultApiOrigin = `${defaultHttpProtocol}//${defaultApiHost}${defaultApiPort ? `:${defaultApiPort}` : ""}`;
+const defaultWsOrigin = `${defaultWsProtocol}//${defaultApiHost}${defaultApiPort ? `:${defaultApiPort}` : ""}`;
+const WS_BASE = import.meta.env.VITE_WS_BASE || defaultWsOrigin;
+const API_BASE = import.meta.env.VITE_API_BASE || defaultApiOrigin;
 const SAMPLE_RATE = 24000; // Gemini Live Translate's fixed output format
 
 export default function App() {

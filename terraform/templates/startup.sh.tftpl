@@ -1,0 +1,84 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+APP_DIR="${app_dir}"
+ARCHIVE_PATH="/tmp/livetranslate-server.tar.gz"
+ENV_FILE="/etc/livetranslate/server.env"
+CADDY_SITE="/etc/caddy/Caddyfile"
+
+mkdir -p /etc/livetranslate "$APP_DIR"
+
+apt-get update
+apt-get install -y curl gnupg apt-transport-https ca-certificates unzip
+
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
+echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
+
+curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
+echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" > /etc/apt/sources.list.d/google-cloud-sdk.list
+
+apt-get update
+apt-get install -y nodejs google-cloud-cli debian-keyring debian-archive-keyring
+apt-get install -y caddy
+
+curl -fsSL "${artifact_url}" -o "$ARCHIVE_PATH"
+
+%{ if artifact_sha256 != "" ~}
+echo "${artifact_sha256}  $ARCHIVE_PATH" | sha256sum -c -
+%{ endif ~}
+
+rm -rf "$APP_DIR"
+mkdir -p "$APP_DIR"
+tar -xzf "$ARCHIVE_PATH" -C "$APP_DIR"
+
+GEMINI_API_KEY="$(gcloud secrets versions access latest --secret='${gemini_api_key_secret}' --project='${project_id}')"
+ADMIN_TOKEN="$(gcloud secrets versions access latest --secret='${admin_token_secret}' --project='${project_id}')"
+
+cat > "$ENV_FILE" <<EOF
+GEMINI_API_KEY=$GEMINI_API_KEY
+ADMIN_TOKEN=$ADMIN_TOKEN
+%{ for key, value in env_map ~}
+${key}=${value}
+%{ endfor ~}
+EOF
+
+chmod 0600 "$ENV_FILE"
+
+cd "$APP_DIR"
+npm install --omit=dev
+
+cat > /etc/systemd/system/livetranslate.service <<EOF
+[Unit]
+Description=LiveTranslate backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=$ENV_FILE
+WorkingDirectory=$APP_DIR
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+cat > "$CADDY_SITE" <<EOF
+${api_hostname} {
+  encode gzip
+
+  reverse_proxy 127.0.0.1:${backend_port}
+}
+EOF
+
+systemctl daemon-reload
+systemctl enable livetranslate.service
+systemctl restart livetranslate.service
+systemctl enable caddy
+systemctl restart caddy
