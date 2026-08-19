@@ -28,7 +28,7 @@ If your DNS is already managed manually, set `manage_dns_records = false` and cr
 
 ## Backend image build
 
-Build and push the backend container image from the `server/` directory. A helper script is included:
+Build and push the backend container image from your local Docker daemon. A helper script is included:
 
 ```bash
 terraform/scripts/package_backend.sh asia-south1 your-gcp-project-id
@@ -40,7 +40,7 @@ You can also pass repository, image name, and tag explicitly:
 terraform/scripts/package_backend.sh asia-south1 your-gcp-project-id livetranslate livetranslate-server 2026-08-14
 ```
 
-The script prints the full Artifact Registry image URL. Set that value as `container_image` in your tfvars.
+The script configures Docker auth for Artifact Registry, builds the image locally, and pushes it. It prints the full Artifact Registry image URL. Set that value as `container_image` in your tfvars.
 
 The backend image is built from `server/Dockerfile` and runs `node src/server.js` on port 8080.
 

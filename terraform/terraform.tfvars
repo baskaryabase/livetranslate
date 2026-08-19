@@ -1,11 +1,11 @@
-project_id                = "vvlivetranslateproject"
-region                    = "asia-south1"
-zone                      = "asia-south1-a"
-managed_zone_name         = "media-vishwavani"
-manage_dns_records        = true
-container_image           = "asia-south1-docker.pkg.dev/vvlivetranslateproject/livetranslate/livetranslate-server:2026-08-15"
-gemini_api_key_secret_id  = "livetranslate-gemini-api-key"
-admin_token_secret_id     = "livetranslate-admin-token"
+project_id               = "vvlivetranslateproject"
+region                   = "asia-south1"
+zone                     = "asia-south1-a"
+managed_zone_name        = "media-vishwavani"
+manage_dns_records       = true
+container_image          = "asia-south1-docker.pkg.dev/vvlivetranslateproject/livetranslate/livetranslate-server:2026-08-19-api-fix"
+gemini_api_key_secret_id = "livetranslate-gemini-api-key"
+admin_token_secret_id    = "livetranslate-admin-token"
 
 target_languages = ["ta", "te", "kn", "hi", "en"]
 

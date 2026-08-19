@@ -169,16 +169,40 @@ function ensureSession(code) {
   return session;
 }
 
-function stopSessionIfIdle(code) {
+function shouldRunSession(code) {
   const room = rooms.get(code);
-  if (!room || room.size > 0) return;
+  return Boolean(room && room.size > 0 && adminClients.size > 0);
+}
 
+function stopSession(code) {
   const session = sessions.get(code);
   if (!session) return;
 
   sessions.delete(code);
   transcriptHistoryByRoom.set(code, { translated: [] });
   session.close();
+}
+
+function reconcileSession(code) {
+  if (shouldRunSession(code)) {
+    ensureSession(code);
+    return;
+  }
+
+  stopSession(code);
+}
+
+function reconcileAllSessions() {
+  for (const { code } of TARGET_LANGUAGES) {
+    reconcileSession(code);
+  }
+}
+
+function stopSessionIfIdle(code) {
+  const room = rooms.get(code);
+  if (!room || room.size > 0) return;
+
+  stopSession(code);
 }
 
 function pushTranscript(history, text) {
@@ -355,6 +379,7 @@ wssAdmin.on("connection", (ws) => {
   adminClients.add(ws);
   serverMetrics.totalAdminConnections += 1;
   console.log("Admin connected");
+  reconcileAllSessions();
 
   for (const text of sourceTranscriptHistory) {
     ws.send(JSON.stringify({ type: "source_transcript", text }));
@@ -367,10 +392,12 @@ wssAdmin.on("connection", (ws) => {
   });
   ws.on("close", () => {
     adminClients.delete(ws);
+    reconcileAllSessions();
     console.log("Admin disconnected");
   });
   ws.on("error", (err) => {
     adminClients.delete(ws);
+    reconcileAllSessions();
     console.error("Admin socket error:", err.message);
   });
 });
@@ -380,7 +407,7 @@ wssReceive.on("connection", (ws) => {
   rooms.get(lang).add(ws);
   languageMetricsByCode.get(lang).receiverJoinCount += 1;
   serverMetrics.totalReceiverConnections += 1;
-  ensureSession(lang);
+  reconcileSession(lang);
   console.log(`Receiver joined "${lang}" (${rooms.get(lang).size} listening)`);
 
   // Replay a couple of recent caption lines so late joiners aren't staring

@@ -125,6 +125,17 @@ resource "google_compute_url_map" "frontend" {
   name            = "${var.name_prefix}-frontend-map"
   default_service = google_compute_backend_bucket.receiver_frontend[0].id
 
+  # Backend buckets ignore the bucket website config, so "/" and SPA deep links
+  # resolve to missing objects. Serve index.html for those instead.
+  default_custom_error_response_policy {
+    error_response_rule {
+      match_response_codes   = ["404"]
+      path                   = "/index.html"
+      override_response_code = 200
+    }
+    error_service = google_compute_backend_bucket.receiver_frontend[0].id
+  }
+
   host_rule {
     hosts        = [trimsuffix(local.admin_fqdn, ".")]
     path_matcher = "admin"
@@ -138,11 +149,29 @@ resource "google_compute_url_map" "frontend" {
   path_matcher {
     name            = "admin"
     default_service = google_compute_backend_bucket.admin_frontend[0].id
+
+    default_custom_error_response_policy {
+      error_response_rule {
+        match_response_codes   = ["404"]
+        path                   = "/index.html"
+        override_response_code = 200
+      }
+      error_service = google_compute_backend_bucket.admin_frontend[0].id
+    }
   }
 
   path_matcher {
     name            = "receiver"
     default_service = google_compute_backend_bucket.receiver_frontend[0].id
+
+    default_custom_error_response_policy {
+      error_response_rule {
+        match_response_codes   = ["404"]
+        path                   = "/index.html"
+        override_response_code = 200
+      }
+      error_service = google_compute_backend_bucket.receiver_frontend[0].id
+    }
   }
 }
 
@@ -177,9 +206,9 @@ resource "google_project_iam_member" "service_account_roles" {
 }
 
 resource "google_cloud_run_v2_service" "backend" {
-  name     = "${var.name_prefix}-backend"
-  location = var.region
-  ingress  = var.cloud_run_ingress
+  name                = "${var.name_prefix}-backend"
+  location            = var.region
+  ingress             = var.cloud_run_ingress
   deletion_protection = false
 
   template {
@@ -264,7 +293,8 @@ resource "google_compute_backend_service" "backend" {
   project               = var.project_id
   protocol              = "HTTP"
   load_balancing_scheme = "EXTERNAL_MANAGED"
-  timeout_sec           = var.cloud_run_timeout_seconds
+  # timeout_sec is rejected for serverless NEG backends; the Cloud Run service
+  # timeout (var.cloud_run_timeout_seconds) governs long-lived requests instead.
 
   backend {
     group = google_compute_region_network_endpoint_group.backend[0].id

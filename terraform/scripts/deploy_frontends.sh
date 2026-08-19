@@ -17,6 +17,19 @@ require_cmd npm
 require_cmd gsutil
 require_cmd terraform
 
+pushd "$TERRAFORM_DIR" >/dev/null
+ADMIN_BUCKET="$(terraform output -raw admin_frontend_bucket_name)"
+RECEIVER_BUCKET="$(terraform output -raw receiver_frontend_bucket_name)"
+API_URL="$(terraform output -raw api_url)"
+popd >/dev/null
+
+# The apps fall back to window.location.hostname, which is the static bucket host
+# once deployed. Pin them to the API hostname at build time.
+LB_API_HOST="${API_URL#*://}"
+
+export VITE_API_HOST="$LB_API_HOST"
+echo "Building frontends against API host: $VITE_API_HOST (load balancer host: $LB_API_HOST)"
+
 pushd "$ADMIN_DIR" >/dev/null
 npm install
 npm run build
@@ -25,11 +38,6 @@ popd >/dev/null
 pushd "$RECEIVER_DIR" >/dev/null
 npm install
 npm run build
-popd >/dev/null
-
-pushd "$TERRAFORM_DIR" >/dev/null
-ADMIN_BUCKET="$(terraform output -raw admin_frontend_bucket_name)"
-RECEIVER_BUCKET="$(terraform output -raw receiver_frontend_bucket_name)"
 popd >/dev/null
 
 gsutil -m rsync -r -d "$ADMIN_DIR/dist" "gs://$ADMIN_BUCKET"
