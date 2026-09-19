@@ -29,7 +29,7 @@ const LANGUAGE_LABELS = {
   id: "Indonesia",
   ta: "தமிழ்",
   te: "తెలుగు",
-  bn: "বাংলা",
+  bn: "Bengali (বাংলা)",
   ur: "اردو",
   pl: "Polski",
   nl: "Nederlands",
@@ -37,13 +37,14 @@ const LANGUAGE_LABELS = {
   fil: "Filipino",
   en: "English",
   kn: "ಕನ್ನಡ",
-  ml: "മലയാളം",
-  mr: "मराठी",
-  or: "ଓଡ଼ିଆ",
+  ml: "Malayalam (മലയാളം)",
+  mr: "Marathi (मराठी)",
+  or: "Odia (ଓଡ଼ିଆ)",
+  ne: "Nepali (नेपाली)",
 };
 
 function parseTargetLanguages() {
-  const raw = process.env.TARGET_LANGUAGES || "ta,te,kn,hi,ml,mr,or,en";
+  const raw = process.env.TARGET_LANGUAGES || "ta,te,kn,hi,ml,mr,or,ne,bn,en";
   const codes = raw
     .split(",")
     .map((s) => s.trim())

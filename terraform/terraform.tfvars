@@ -7,7 +7,7 @@ container_image          = "asia-south1-docker.pkg.dev/vvlivetranslateproject/li
 gemini_api_key_secret_id = "livetranslate-gemini-api-key"
 admin_token_secret_id    = "livetranslate-admin-token"
 
-target_languages = ["ta", "te", "kn", "hi", "ml", "mr", "or", "en"]
+target_languages = ["ta", "te", "kn", "hi", "ml", "mr", "or", "ne", "bn", "en"]
 
 cloud_run_min_instances   = 1
 cloud_run_max_instances   = 1
