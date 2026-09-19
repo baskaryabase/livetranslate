@@ -37,10 +37,13 @@ const LANGUAGE_LABELS = {
   fil: "Filipino",
   en: "English",
   kn: "ಕನ್ನಡ",
+  ml: "മലയാളം",
+  mr: "मराठी",
+  or: "ଓଡ଼ିଆ",
 };
 
 function parseTargetLanguages() {
-  const raw = process.env.TARGET_LANGUAGES || "ta,te,kn,hi,en";
+  const raw = process.env.TARGET_LANGUAGES || "ta,te,kn,hi,ml,mr,or,en";
   const codes = raw
     .split(",")
     .map((s) => s.trim())
