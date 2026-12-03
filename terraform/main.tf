@@ -8,16 +8,29 @@ locals {
   }
 }
 
-data "google_dns_managed_zone" "media" {
-  count = var.manage_dns_records ? 1 : 0
-  name  = var.managed_zone_name
+# Public zone for media.vishwavani.org. It was created by hand in the console,
+# so it is adopted with the import block below rather than created fresh.
+# The parent vishwavani.org zone (hosted outside this project) must delegate
+# NS records to the name servers in the dns_zone_name_servers output.
+resource "google_dns_managed_zone" "media" {
+  count       = var.manage_dns_records ? 1 : 0
+  name        = var.managed_zone_name
+  dns_name    = var.domain_name
+  description = "Public zone for media.vishwavani.org (LiveTranslate)"
+  visibility  = "public"
+  labels      = {}
+
+  lifecycle {
+    # Deleting the zone would take every hostname offline and change its
+    # name servers, breaking delegation from the parent domain.
+    prevent_destroy = true
+  }
 }
 
-check "managed_zone_matches_domain" {
-  assert {
-    condition     = !var.manage_dns_records || data.google_dns_managed_zone.media[0].dns_name == var.domain_name
-    error_message = "The selected Cloud DNS managed zone does not serve the configured domain_name."
-  }
+import {
+  for_each = var.manage_dns_records ? toset([0]) : toset([])
+  to       = google_dns_managed_zone.media[each.value]
+  id       = "projects/${var.project_id}/managedZones/${var.managed_zone_name}"
 }
 
 check "receiver_frontend_dns_mode" {
@@ -342,7 +355,7 @@ resource "google_dns_record_set" "api_a" {
   count = var.manage_dns_records && var.enable_api_load_balancer ? 1 : 0
 
   name         = local.api_fqdn
-  managed_zone = data.google_dns_managed_zone.media[0].name
+  managed_zone = google_dns_managed_zone.media[0].name
   type         = "A"
   ttl          = 300
   rrdatas      = [google_compute_global_address.backend[0].address]
@@ -351,7 +364,7 @@ resource "google_dns_record_set" "api_a" {
 resource "google_dns_record_set" "receiver_a" {
   count        = var.manage_dns_records && var.enable_frontend_load_balancer ? 1 : 0
   name         = local.receiver_fqdn
-  managed_zone = data.google_dns_managed_zone.media[0].name
+  managed_zone = google_dns_managed_zone.media[0].name
   type         = "A"
   ttl          = 300
   rrdatas      = [google_compute_global_address.frontend[0].address]
@@ -360,7 +373,7 @@ resource "google_dns_record_set" "receiver_a" {
 resource "google_dns_record_set" "admin_a" {
   count        = var.manage_dns_records && var.enable_frontend_load_balancer ? 1 : 0
   name         = local.admin_fqdn
-  managed_zone = data.google_dns_managed_zone.media[0].name
+  managed_zone = google_dns_managed_zone.media[0].name
   type         = "A"
   ttl          = 300
   rrdatas      = [google_compute_global_address.frontend[0].address]

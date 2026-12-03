@@ -1,7 +1,7 @@
 project_id              = "your-gcp-project-id"
 region                  = "asia-south1"
 zone                    = "asia-south1-a"
-managed_zone_name       = "media-vishwavani-org"
+managed_zone_name       = "media-vishwavani"
 manage_dns_records      = false
 container_image         = "asia-south1-docker.pkg.dev/your-gcp-project-id/livetranslate/livetranslate-server:2026-08-14"
 gemini_api_key_secret_id = "livetranslate-gemini-api-key"

@@ -47,3 +47,7 @@ output "backend_load_balancer_ip" {
   description = "Global IP address for the backend HTTPS load balancer."
   value       = var.enable_api_load_balancer ? google_compute_global_address.backend[0].address : null
 }
+output "dns_zone_name_servers" {
+  description = "Cloud DNS name servers for media.vishwavani.org. The parent vishwavani.org zone must delegate NS records to these."
+  value       = var.manage_dns_records ? google_dns_managed_zone.media[0].name_servers : null
+}

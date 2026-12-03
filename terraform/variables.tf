@@ -26,12 +26,12 @@ variable "backend_port" {
 }
 
 variable "managed_zone_name" {
-  description = "Existing Cloud DNS managed zone name for media.vishwavani.org."
+  description = "Cloud DNS managed zone name for media.vishwavani.org. Terraform manages it and imports the existing zone on first apply."
   type        = string
 }
 
 variable "manage_dns_records" {
-  description = "Whether Terraform should read Cloud DNS and create DNS records. Disable this when DNS is managed manually outside Terraform."
+  description = "Whether Terraform manages the Cloud DNS zone and its A records. Disable this when DNS is managed manually outside Terraform."
   type        = bool
   default     = false
 }
