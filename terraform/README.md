@@ -2,6 +2,8 @@
 
 This stack provisions the GCP infrastructure for the live translation backend on Cloud Run. DNS records can either be managed by Terraform in Cloud DNS or handled manually outside Terraform.
 
+For a one-page component list and flow diagram, see [COMPONENTS.md](COMPONENTS.md).
+
 ## What it creates
 
 - One Artifact Registry Docker repository for backend images
